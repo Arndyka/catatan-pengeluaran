@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Catatan Pengeluaran</title>
+
+  <!-- Library untuk membuat file Excel XLSX -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --orange: #f59e0b;
+      --orange-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --gray: #64748b;
+      --gray-soft: #f1f5f9;
+      --dark: #0f172a;
+      --white: #ffffff;
+      --border: #e2e8f0;
+      --shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.18), transparent 35%),
+        linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      color: var(--dark);
+      min-height: 100vh;
+    }
+
+    .page-wrapper {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 55%, #0f172a 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      right: -80px;
+      top: -90px;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .app-label {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: -0.8px;
+    }
+
+    .hero p {
+      margin: 10px 0 0;
+      max-width: 620px;
+      color: rgba(255, 255, 255, 0.84);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+
+    .stat-title {
+      color: var(--gray);
+      font-size: 13px;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: var(--dark);
+    }
+
+    .stat-note {
+      font-size: 12px;
+      color: var(--gray);
+      margin-top: 6px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .panel-subtitle {
+      margin: 6px 0 0;
+      color: var(--gray);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .panel-body {
+      padding: 22px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #334155;
+      margin-bottom: 8px;
+      font-weight: 800;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: 0.2s;
+      color: var(--dark);
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .button {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+      filter: brightness(0.98);
+    }
+
+    .button-primary {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 10px 18px rgba(37, 99, 235, 0.2);
+    }
+
+    .button-green {
+      background: var(--green);
+      color: white;
+    }
+
+    .button-orange {
+      background: var(--orange);
+      color: white;
+    }
+
+    .button-red {
+      background: var(--red);
+      color: white;
+    }
+
+    .button-light {
+      background: var(--gray-soft);
+      color: var(--dark);
+      border: 1px solid var(--border);
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .table-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .hint-box {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      color: var(--gray);
+      padding: 12px;
+      border-radius: 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 14px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 14px;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #475569;
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge-makan {
+      background: var(--orange-soft);
+      color: #92400e;
+    }
+
+    .badge-transportasi {
+      background: var(--primary-soft);
+      color: #1d4ed8;
+    }
+
+    .badge-belanja {
+      background: var(--green-soft);
+      color: #166534;
+    }
+
+    .badge-tagihan {
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+
+    .badge-hiburan {
+      background: var(--red-soft);
+      color: #991b1b;
+    }
+
+    .amount {
+      font-weight: 800;
+      color: var(--dark);
+      white-space: nowrap;
+    }
+
+    .date-cell {
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .note-cell {
+      color: var(--gray);
+      max-width: 260px;
+    }
+
+    .delete-small {
+      border: none;
+      background: var(--red-soft);
+      color: var(--red);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 46px 18px;
+      color: var(--gray);
+    }
+
+    .empty-icon {
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 28px;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      color: var(--dark);
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+
+      .table-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .page-wrapper {
+        padding: 18px 12px 40px;
+      }
+
+      .hero {
+        padding: 24px;
+        border-radius: 22px;
+      }
+
+      h1 {
+        font-size: 27px;
+      }
+
+      .hero p {
+        font-size: 14px;
+      }
+
+      .filter-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-body,
+      .panel-header {
+        padding: 18px;
+      }
+
+      .stat-value {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page-wrapper">
+    <section class="hero">
+      <div class="hero-content">
+        <span class="app-label">Expense Tracker Local Website</span>
+        <h1>Catatan Pengeluaran</h1>
+        <p>
+          Kelola pengeluaran harian dengan tampilan lebih rapi. Data tersimpan di browser,
+          bisa diunduh sebagai CSV, dan bisa diekspor ke Excel dengan sheet berbeda per tanggal.
+        </p>
+      </div>
+    </section>
+
+    <section class="dashboard">
+      <div class="stat-card">
+        <div class="stat-title">Total Pengeluaran</div>
+        <div class="stat-value" id="totalPengeluaran">Rp 0</div>
+        <div class="stat-note">Berdasarkan data yang sedang ditampilkan</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title">Jumlah Transaksi</div>
+        <div class="stat-value" id="jumlahTransaksi">0</div>
+        <div class="stat-note">Total transaksi sesuai filter</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title">Kategori Terbesar</div>
+        <div class="stat-value" id="kategoriTerbesar">-</div>
+        <div class="stat-note">Kategori dengan nominal tertinggi</div>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Input Pengeluaran</h2>
+          <p class="panel-subtitle">
+            Masukkan tanggal, kategori, nominal, dan keterangan transaksi.
+          </p>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <label for="tanggal">Tanggal Pengeluaran</label>
+            <input type="date" id="tanggal">
+          </div>
+
+          <div class="field">
+            <label for="kategori">Kategori</label>
+            <select id="kategori">
+              <option value="Makan">Makan</option>
+              <option value="Transportasi">Transportasi</option>
+              <option value="Belanja">Belanja</option>
+              <option value="Tagihan">Tagihan</option>
+              <option value="Hiburan">Hiburan</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="nominal">Nominal</label>
+            <input type="number" id="nominal" placeholder="Contoh: 25000">
+          </div>
+
+          <div class="field">
+            <label for="keterangan">Keterangan</label>
+            <input type="text" id="keterangan" placeholder="Contoh: makan siang">
+          </div>
+
+          <button class="button button-primary" onclick="simpanPengeluaran()">
+            Simpan Pengeluaran
+          </button>
+
+          <div class="hint-box">
+            Data disimpan di localStorage browser. Backup data secara rutin menggunakan tombol CSV atau Excel.
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Data Pengeluaran</h2>
+          <p class="panel-subtitle">
+            Gunakan filter untuk melihat transaksi berdasarkan tanggal atau kategori.
+          </p>
+        </div>
+
+        <div class="panel-body">
+          <div class="filter-grid">
+            <div>
+              <label for="filterTanggal">Filter Tanggal</label>
+              <input type="date" id="filterTanggal" onchange="tampilkanData()">
+            </div>
+
+            <div>
+              <label for="filterKategori">Filter Kategori</label>
+              <select id="filterKategori" onchange="tampilkanData()">
+                <option value="Semua">Semua</option>
+                <option value="Makan">Makan</option>
+                <option value="Transportasi">Transportasi</option>
+                <option value="Belanja">Belanja</option>
+                <option value="Tagihan">Tagihan</option>
+                <option value="Hiburan">Hiburan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-actions">
+            <button class="button button-light" onclick="resetFilter()">Reset Filter</button>
+            <button class="button button-green" onclick="downloadCSV()">Download CSV</button>
+            <button class="button button-orange" onclick="downloadExcelPerTanggal()">Download Excel</button>
+          </div>
+
+          <div id="tabelContainer"></div>
+
+          <div style="margin-top: 16px;">
+            <button class="button button-red" onclick="hapusSemuaData()">Hapus Semua Data</button>
+          </div>
+
+          <div class="hint-box">
+            CSV tidak punya fitur sheet. Untuk memisahkan data per tanggal menjadi sheet berbeda, gunakan download Excel.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "data_pengeluaran_website";
+
+    function formatTanggalLokal(date) {
+      const tahun = date.getFullYear();
+      const bulan = String(date.getMonth() + 1).padStart(2, "0");
+      const hari = String(date.getDate()).padStart(2, "0");
+
+      return `${tahun}-${bulan}-${hari}`;
+    }
+
+    function setTanggalHariIni() {
+      const tanggalInput = document.getElementById("tanggal");
+      tanggalInput.value = formatTanggalLokal(new Date());
+    }
+
+    function ambilData() {
+      const data = localStorage.getItem(STORAGE_KEY);
+
+      if (data === null) {
+        return [];
+      }
+
+      return JSON.parse(data);
+    }
+
+    function simpanData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function formatRupiah(angka) {
+      return "Rp " + Number(angka).toLocaleString("id-ID");
+    }
+
+    function formatTanggalIndonesia(tanggal) {
+      const opsi = {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      };
+
+      return new Date(tanggal + "T00:00:00").toLocaleDateString("id-ID", opsi);
+    }
+
+    function getKategoriBadge(kategori) {
+      const kelas = kategori.toLowerCase();
+
+      const iconMap = {
+        Makan: "🍽️",
+        Transportasi: "🚗",
+        Belanja: "🛒",
+        Tagihan: "🧾",
+        Hiburan: "🎮"
+      };
+
+      return `<span class="badge badge-${kelas}">${iconMap[kategori] || "•"} ${kategori}</span>`;
+    }
+
+    function simpanPengeluaran() {
+      const tanggal = document.getElementById("tanggal").value;
+      const kategori = document.getElementById("kategori").value;
+      const nominal = document.getElementById("nominal").value;
+      const keterangan = document.getElementById("keterangan").value.trim();
+
+      if (tanggal === "") {
+        alert("Tanggal wajib diisi.");
+        return;
+      }
+
+      if (nominal === "" || Number(nominal) <= 0) {
+        alert("Nominal harus lebih dari 0.");
+        return;
+      }
+
+      if (keterangan === "") {
+        alert("Keterangan wajib diisi.");
+        return;
+      }
+
+      const data = ambilData();
+
+      const pengeluaranBaru = {
+        id: Date.now(),
+        tanggal: tanggal,
+        kategori: kategori,
+        nominal: Number(nominal),
+        keterangan: keterangan
+      };
+
+      data.push(pengeluaranBaru);
+      simpanData(data);
+
+      document.getElementById("nominal").value = "";
+      document.getElementById("keterangan").value = "";
+
+      tampilkanData();
+    }
+
+    function ambilDataYangSudahDifilter() {
+      const data = ambilData();
+
+      const filterTanggal = document.getElementById("filterTanggal").value;
+      const filterKategori = document.getElementById("filterKategori").value;
+
+      return data
+        .filter((item) => {
+          const cocokTanggal = filterTanggal === "" || item.tanggal === filterTanggal;
+          const cocokKategori = filterKategori === "Semua" || item.kategori === filterKategori;
+
+          return cocokTanggal && cocokKategori;
+        })
+        .sort((a, b) => {
+          if (a.tanggal === b.tanggal) {
+            return b.id - a.id;
+          }
+
+          return b.tanggal.localeCompare(a.tanggal);
+        });
+    }
+
+    function hitungKategoriTerbesar(data) {
+      if (data.length === 0) {
+        return "-";
+      }
+
+      const totalKategori = {};
+
+      data.forEach((item) => {
+        if (!totalKategori[item.kategori]) {
+          totalKategori[item.kategori] = 0;
+        }
+
+        totalKategori[item.kategori] += item.nominal;
+      });
+
+      let kategoriTerbesar = "-";
+      let nominalTerbesar = 0;
+
+      Object.keys(totalKategori).forEach((kategori) => {
+        if (totalKategori[kategori] > nominalTerbesar) {
+          kategoriTerbesar = kategori;
+          nominalTerbesar = totalKategori[kategori];
+        }
+      });
+
+      return kategoriTerbesar;
+    }
+
+    function tampilkanData() {
+      const data = ambilDataYangSudahDifilter();
+      const tabelContainer = document.getElementById("tabelContainer");
+      const totalPengeluaran = document.getElementById("totalPengeluaran");
+      const jumlahTransaksi = document.getElementById("jumlahTransaksi");
+      const kategoriTerbesar = document.getElementById("kategoriTerbesar");
+
+      if (data.length === 0) {
+        tabelContainer.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📄</div>
+            <h3>Belum ada data</h3>
+            <p>Tambahkan pengeluaran baru melalui form input di sebelah kiri.</p>
+          </div>
+        `;
+
+        totalPengeluaran.innerText = "Rp 0";
+        jumlahTransaksi.innerText = "0";
+        kategoriTerbesar.innerText = "-";
+        return;
+      }
+
+      let total = 0;
+
+      let tabel = `
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Kategori</th>
+                <th>Nominal</th>
+                <th>Keterangan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      data.forEach((item) => {
+        total += item.nominal;
+
+        tabel += `
+          <tr>
+            <td class="date-cell">${formatTanggalIndonesia(item.tanggal)}</td>
+            <td>${getKategoriBadge(item.kategori)}</td>
+            <td class="amount">${formatRupiah(item.nominal)}</td>
+            <td class="note-cell">${item.keterangan}</td>
+            <td>
+              <button class="delete-small" onclick="hapusData(${item.id})">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tabel += `
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      tabelContainer.innerHTML = tabel;
+      totalPengeluaran.innerText = formatRupiah(total);
+      jumlahTransaksi.innerText = data.length;
+      kategoriTerbesar.innerText = hitungKategoriTerbesar(data);
+    }
+
+    function resetFilter() {
+      document.getElementById("filterTanggal").value = "";
+      document.getElementById("filterKategori").value = "Semua";
+      tampilkanData();
+    }
+
+    function hapusData(id) {
+      const konfirmasi = confirm("Yakin ingin menghapus data ini?");
+
+      if (!konfirmasi) {
+        return;
+      }
+
+      let data = ambilData();
+      data = data.filter((item) => item.id !== id);
+
+      simpanData(data);
+      tampilkanData();
+    }
+
+    function hapusSemuaData() {
+      const konfirmasi = confirm("Yakin ingin menghapus semua data?");
+
+      if (!konfirmasi) {
+        return;
+      }
+
+      localStorage.removeItem(STORAGE_KEY);
+      tampilkanData();
+    }
+
+    function escapeCSV(value) {
+      const stringValue = String(value).replace(/"/g, '""');
+      return `"${stringValue}"`;
+    }
+
+    function downloadCSV() {
+      const data = ambilData();
+
+      if (data.length === 0) {
+        alert("Belum ada data yang bisa di-download.");
+        return;
+      }
+
+      let csv = "Tanggal,Kategori,Nominal,Keterangan\n";
+
+      data.forEach((item) => {
+        csv += [
+          escapeCSV(item.tanggal),
+          escapeCSV(item.kategori),
+          item.nominal,
+          escapeCSV(item.keterangan)
+        ].join(",") + "\n";
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "data_pengeluaran.csv";
+      link.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadExcelPerTanggal() {
+      const data = ambilData();
+
+      if (data.length === 0) {
+        alert("Belum ada data yang bisa di-download.");
+        return;
+      }
+
+      if (typeof XLSX === "undefined") {
+        alert("Library Excel belum terbaca. Pastikan koneksi internet aktif saat membuka aplikasi.");
+        return;
+      }
+
+      const workbook = XLSX.utils.book_new();
+      const dataPerTanggal = {};
+
+      data.forEach((item) => {
+        if (!dataPerTanggal[item.tanggal]) {
+          dataPerTanggal[item.tanggal] = [];
+        }
+
+        dataPerTanggal[item.tanggal].push({
+          Tanggal: item.tanggal,
+          Kategori: item.kategori,
+          Nominal: item.nominal,
+          Keterangan: item.keterangan
+        });
+      });
+
+      Object.keys(dataPerTanggal).sort().forEach((tanggal) => {
+        const worksheet = XLSX.utils.json_to_sheet(dataPerTanggal[tanggal]);
+        const namaSheet = tanggal.replaceAll("-", "_");
+
+        XLSX.utils.book_append_sheet(workbook, worksheet, namaSheet);
+      });
+
+      XLSX.writeFile(workbook, "data_pengeluaran_per_tanggal.xlsx");
+    }
+
+    setTanggalHariIni();
+    tampilkanData();
+  </script>
+</body>
+</html>
